@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vince's Trading Bot — Master Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{--blue:#00d4ff;--purple:#7b2ff7;--green:#00e87c;--yellow:#ffd600;--red:#ff5a5a;--bg:#080812;--card:#10101e;--border:#1e1e38}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:#fff;overflow-x:hidden}
+
+/* HERO */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 24px;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(123,47,247,.35) 0%,transparent 70%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(0,212,255,.2) 0%,transparent 60%);pointer-events:none}
+.hero-badge{display:inline-block;padding:6px 18px;border-radius:30px;border:1px solid rgba(0,212,255,.4);color:var(--blue);font-size:.8em;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-bottom:24px;background:rgba(0,212,255,.08);animation:fadeDown .6s ease both}
+.hero h1{font-size:clamp(2.5em,7vw,5em);font-weight:900;line-height:1.1;letter-spacing:-.02em;background:linear-gradient(135deg,#fff 30%,var(--blue) 70%,var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:fadeDown .7s .1s ease both}
+.hero p{margin-top:20px;color:#888;font-size:1.15em;max-width:560px;line-height:1.7;animation:fadeDown .7s .2s ease both}
+.hero-stats{display:flex;gap:32px;margin-top:48px;flex-wrap:wrap;justify-content:center;animation:fadeDown .7s .3s ease both}
+.stat{text-align:center}
+.stat-num{font-size:2em;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-label{color:#666;font-size:.8em;margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+.scroll-hint{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);color:#444;font-size:.8em;animation:bounce 2s infinite;letter-spacing:.05em}
+
+/* SECTIONS */
+.section{max-width:1100px;margin:0 auto;padding:80px 24px}
+.section-label{font-size:.75em;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--purple);margin-bottom:10px}
+.section-title{font-size:clamp(1.6em,4vw,2.4em);font-weight:800;letter-spacing:-.02em;margin-bottom:12px}
+.section-sub{color:#666;font-size:1em;margin-bottom:48px;max-width:560px}
+hr.divider{border:none;border-top:1px solid var(--border)}
+
+/* CARDS */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;position:relative;overflow:hidden;transition:transform .25s,border-color .25s;opacity:0;transform:translateY(20px)}
+.card.vis{opacity:1;transform:translateY(0);transition:opacity .5s ease,transform .5s ease,border-color .25s}
+.card:hover{transform:translateY(-6px);border-color:var(--purple)}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:20px 20px 0 0}
+.c-blue::after{background:linear-gradient(90deg,var(--blue),var(--purple))}
+.c-green::after{background:linear-gradient(90deg,var(--green),var(--blue))}
+.c-yellow::after{background:linear-gradient(90deg,var(--yellow),var(--green))}
+.c-purple::after{background:linear-gradient(90deg,var(--purple),var(--red))}
+.c-red::after{background:linear-gradient(90deg,var(--red),var(--yellow))}
+.card-icon{font-size:2em;margin-bottom:16px}
+.card h3{font-size:1.1em;font-weight:700;margin-bottom:8px}
+.card p{color:#888;font-size:.9em;line-height:1.6}
+.card ul{color:#888;font-size:.88em;line-height:1.8;padding-left:18px;margin-top:8px}
+
+/* STATUS PILLS */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.75em;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:12px}
+.pill-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.done{background:rgba(0,232,124,.12);color:var(--green)}
+.progress{background:rgba(0,212,255,.12);color:var(--blue)}
+.warn{background:rgba(255,90,90,.12);color:var(--red)}
+.planned{background:rgba(123,47,247,.12);color:#a070ff}
+.pending{background:rgba(255,214,0,.12);color:var(--yellow)}
+
+/* BANNER */
+.banner{background:linear-gradient(135deg,rgba(0,212,255,.08),rgba(123,47,247,.12));border:1px solid rgba(0,212,255,.25);border-radius:20px;padding:32px 40px;display:flex;align-items:center;gap:24px;margin-bottom:48px;flex-wrap:wrap}
+.banner-icon{font-size:2.5em;flex-shrink:0}
+.banner h3{font-size:1.25em;font-weight:800;margin-bottom:4px}
+.banner p{color:#888;font-size:.9em}
+.banner-warn{border-color:rgba(255,90,90,.35);background:linear-gradient(135deg,rgba(255,90,90,.08),rgba(255,214,0,.06))}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.9em}
+thead tr{background:linear-gradient(90deg,rgba(123,47,247,.25),rgba(0,212,255,.1))}
+th{padding:14px 18px;text-align:left;font-weight:700;color:var(--blue);letter-spacing:.05em;white-space:nowrap}
+td{padding:14px 18px;border-bottom:1px solid var(--border);color:#ccc;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ROADMAP */
+.roadmap{position:relative;padding-left:48px}
+.roadmap::before{content:'';position:absolute;left:14px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,var(--purple),var(--blue),var(--green))}
+.rm-item{position:relative;margin-bottom:40px;opacity:0;transform:translateX(-12px);transition:opacity .5s ease,transform .5s ease}
+.rm-item.vis{opacity:1;transform:translateX(0)}
+.rm-dot{position:absolute;left:-48px;top:2px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));display:grid;place-items:center;font-size:.78em;font-weight:700;color:#fff;border:2px solid var(--bg)}
+.rm-dot.done-dot{background:linear-gradient(135deg,var(--green),var(--blue))}
+.rm-dot.warn-dot{background:linear-gradient(135deg,var(--red),var(--yellow))}
+.rm-item h4{font-size:1.05em;font-weight:700;margin-bottom:6px}
+.rm-item p{color:#888;font-size:.88em;line-height:1.6}
+.rm-item ul{color:#888;font-size:.86em;line-height:1.8;padding-left:18px;margin-top:8px}
+
+/* STEP ITEMS */
+.step{display:flex;align-items:flex-start;gap:18px;padding:22px 24px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:12px;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease}
+.step.vis{opacity:1;transform:translateY(0)}
+.step:hover{border-color:rgba(123,47,247,.4)}
+.step-num{min-width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));display:grid;place-items:center;font-size:.8em;font-weight:700;flex-shrink:0}
+.step-body h4{font-size:.95em;font-weight:700;margin-bottom:3px}
+.step-body p{color:#888;font-size:.85em;line-height:1.6}
+.step-body code{background:#0d0d20;border:1px solid var(--border);padding:1px 6px;border-radius:4px;font-size:.85em;color:var(--blue)}
+
+/* CODE BLOCK */
+.code{background:#0a0a18;border:1px solid var(--border);border-radius:12px;padding:20px 24px;font-family:'Courier New',monospace;font-size:.85em;color:var(--green);overflow-x:auto;margin-top:16px;line-height:1.8}
+.code .cm{color:#3a3a6a}
+.code .kw{color:var(--blue)}
+.code .str{color:var(--yellow)}
+
+/* PROGRESS BAR */
+.prog-wrap{margin-top:12px}
+.prog-label{display:flex;justify-content:space-between;font-size:.8em;color:#888;margin-bottom:6px}
+.prog-bar{height:6px;background:var(--border);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;width:0;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.pf-green{background:linear-gradient(90deg,var(--green),var(--blue))}
+.pf-blue{background:linear-gradient(90deg,var(--blue),var(--purple))}
+.pf-yellow{background:linear-gradient(90deg,var(--yellow),var(--green))}
+
+/* ANIMATIONS */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">Master Build Plan — Updated April 10, 2026</div>
+  <h1>Vince's Trading Bot<br/>Complete Roadmap</h1>
+  <p>Every step — from today's Phase 1 paper trading setup through live trading, futures, and full production infrastructure. Pick up exactly where we left off.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">3</div><div class="stat-label">Phases Total</div></div>
+    <div class="stat"><div class="stat-num">1</div><div class="stat-label">Phase Live Now</div></div>
+    <div class="stat"><div class="stat-num">$100K</div><div class="stat-label">Paper Portfolio</div></div>
+    <div class="stat"><div class="stat-num">6</div><div class="stat-label">Vendors Configured</div></div>
+    <div class="stat"><div class="stat-num">60s</div><div class="stat-label">Eval Loop</div></div>
+  </div>
+  <div class="scroll-hint">&#8595; scroll for full plan</div>
+</div>
+
+<hr class="divider"/>
+
+<!-- URGENT -->
+<div class="section">
+  <div class="section-label">Do This First</div>
+  <div class="section-title">Urgent — Before Next Session</div>
+  <p class="section-sub">Credentials were exposed in chat during today's session. Rotate these immediately.</p>
+
+  <div class="banner banner-warn">
+    <div class="banner-icon">&#128272;</div>
+    <div>
+      <h3>Security: Rotate 3 Credentials</h3>
+      <p>Your 1Password Secret Key, Cloudflare API Token, and Render API Key were pasted in chat and are in conversation history. Treat them as compromised and issue new ones now.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <h4>Rotate 1Password Secret Key</h4>
+      <p>Go to <strong>my.1password.com</strong> &rarr; My Profile &rarr; Secret Key &rarr; Regenerate. The key starting with <code>A3-GN8F8K-</code> was exposed. Save the new one offline — you need it to authorize new devices.</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <h4>Rotate Cloudflare API Token</h4>
+      <p>Go to <strong>dash.cloudflare.com</strong> &rarr; My Profile &rarr; API Tokens &rarr; find <code>trading-bot-wrangler</code> &rarr; Roll token. Update the new value in 1Password. Verify with <code>wrangler whoami</code>.</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <h4>Rotate Render API Key</h4>
+      <p>Go to <strong>dashboard.render.com</strong> &rarr; Account Settings &rarr; API Keys &rarr; delete the old key, create a new one. Update in 1Password under the Render item.</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <h4>Delete Duplicate 1Password Items (Manual Only)</h4>
+      <p>Open 1Password on Windows &rarr; Personal vault &rarr; delete the old <strong>"Render"</strong> and <strong>"Linear"</strong> entries with OAuth callback URLs. The CLI cannot delete these due to an SSO field bug. Clean replacements already exist.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- TODAY'S STATUS -->
+<div class="section">
+  <div class="section-label">Session Summary — April 10, 2026</div>
+  <div class="section-title">What We Completed Today</div>
+  <p class="section-sub">Full Phase 1 dev environment stood up from scratch in a single session.</p>
+
+  <div class="banner">
+    <div class="banner-icon">&#128994;</div>
+    <div>
+      <h3>Bot is Live — Paper Trading Active</h3>
+      <p>BTC/USD $73,191 &middot; ETH/USD $2,253 &middot; Signal: HOLD &middot; Running every 60 seconds on Ubuntu/WSL</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card c-green">
+      <div class="pill done"><span class="pill-dot"></span>Complete</div>
+      <div class="card-icon">&#128025;</div>
+      <h3>GitHub</h3>
+      <p>Repo <code>vincelubresky/trading-bot</code> cloned. <code>gh</code> CLI authenticated with full repo + workflow scopes.</p>
+    </div>
+    <div class="card c-blue">
+      <div class="pill done"><span class="pill-dot"></span>Complete</div>
+      <div class="card-icon">&#128200;</div>
+      <h3>Alpaca Paper Trading</h3>
+      <p>API keys stored in 1Password, written to <code>.env</code> via CLI. Bot authenticated and fetching live BTC/USD + ETH/USD bars, evaluating combined SMA+RSI signals.</p>
+    </div>
+    <div class="card c-purple">
+      <div class="pill done"><span class="pill-dot"></span>Complete</div>
+      <div class="card-icon">&#128273;</div>
+      <h3>1Password CLI</h3>
+      <p><code>op</code> v2.33.1 installed. Desktop app integration enabled on Windows. All credentials vaulted: Alpaca, GitHub, Cloudflare, Linear, Render, Ubuntu.</p>
+    </div>
+    <div class="card c-yellow">
+      <div class="pill done"><span class="pill-dot"></span>Complete</div>
+      <div class="card-icon">&#9729;&#65039;</div>
+      <h3>Cloudflare</h3>
+      <p>Wrangler v4.81.1 installed via npm. API token created and stored in 1Password. Ready for Workers/Pages deployment.</p>
+    </div>
+    <div class="card c-blue">
+      <div class="pill done"><span class="pill-dot"></span>Complete</div>
+      <div class="card-icon">&#128203;</div>
+      <h3>Linear</h3>
+      <p><code>@linear/sdk</code> installed. Account created (Google SSO). Credentials in 1Password. Personal API key setup is next session.</p>
+    </div>
+    <div class="card c-green">
+      <div class="pill pending"><span class="pill-dot"></span>Deploy Pending</div>
+      <div class="card-icon">&#128640;</div>
+      <h3>Render</h3>
+      <p>Account linked via GitHub. <code>render.yaml</code> configured as background worker. API key in 1Password. Bot deployment is next session's first task.</p>
+    </div>
+  </div>
+
+  <div style="margin-top:48px">
+    <div class="section-label">Overall Progress</div>
+    <div class="prog-wrap">
+      <div class="prog-label"><span>Phase 1 — Setup &amp; Paper Trading</span><span>65%</span></div>
+      <div class="prog-bar"><div class="prog-fill pf-green" data-w="65"></div></div>
+    </div>
+    <div class="prog-wrap" style="margin-top:16px">
+      <div class="prog-label"><span>Phase 2 — Live Trading</span><span>0%</span></div>
+      <div class="prog-bar"><div class="prog-fill pf-blue" data-w="0"></div></div>
+    </div>
+    <div class="prog-wrap" style="margin-top:16px">
+      <div class="prog-label"><span>Phase 3 — Gold/Silver Futures</span><span>0%</span></div>
+      <div class="prog-bar"><div class="prog-fill pf-yellow" data-w="0"></div></div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- PHASE 1 REMAINING -->
+<div class="section">
+  <div class="section-label">Phase 1 — Remaining Steps</div>
+  <div class="section-title">Finish Paper Trading Setup</div>
+  <p class="section-sub">Everything left to complete before Phase 1 is fully done and the bot is running 24/7 in the cloud.</p>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <h4>Add <code>pytz</code> to requirements.txt</h4>
+      <p>It was a missing dependency installed manually today. Add it so the venv builds cleanly from scratch on any machine or Render deployment.</p>
+      <div class="code"><span class="cm"># In your Ubuntu terminal</span><br/>
+cd ~/trading-bot<br/>
+<span class="kw">echo</span> <span class="str">"pytz&gt;=2023.3"</span> &gt;&gt; requirements.txt<br/>
+git add requirements.txt<br/>
+git commit -m <span class="str">"fix: add missing pytz dependency"</span><br/>
+git push</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <h4>Deploy Bot to Render as Background Worker</h4>
+      <p>The <code>render.yaml</code> is already in the repo. This makes the bot run 24/7 in the cloud instead of only when your laptop is on.</p>
+      <div class="code"><span class="cm"># Steps in Render dashboard (dashboard.render.com):</span><br/>
+1. New &rarr; Background Worker<br/>
+2. Connect repo: <span class="str">vincelubresky/trading-bot</span><br/>
+3. Environment &rarr; Add Variables:<br/>
+&nbsp;&nbsp;&nbsp;ALPACA_API_KEY     = (from 1Password)<br/>
+&nbsp;&nbsp;&nbsp;ALPACA_SECRET_KEY  = (from 1Password)<br/>
+&nbsp;&nbsp;&nbsp;ALPACA_BASE_URL    = https://paper-api.alpaca.markets<br/>
+&nbsp;&nbsp;&nbsp;LOG_LEVEL          = INFO<br/>
+4. Click Deploy</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <h4>Authenticate Linear with a Personal API Key</h4>
+      <p>The SDK is installed but not wired up. Get a key from Linear and store it properly so Claude can manage issues and projects for the bot.</p>
+      <div class="code"><span class="cm"># Get your key at: linear.app &rarr; Settings &rarr; API &rarr; Personal API Keys</span><br/><br/>
+<span class="cm"># Save to 1Password:</span><br/>
+eval $(op signin --account my --raw)<br/>
+op item edit <span class="str">"Linear"</span> <span class="str">"API Key[password]=lin_api_xxxx"</span><br/><br/>
+<span class="cm"># Add to trading-bot .env:</span><br/>
+<span class="kw">echo</span> <span class="str">"LINEAR_API_KEY=lin_api_xxxx"</span> &gt;&gt; ~/trading-bot/.env</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <h4>Authenticate Wrangler with Rotated Cloudflare Token</h4>
+      <p>After rotating the Cloudflare token (step 2 above), update wrangler with the new token so CLI deployments still work.</p>
+      <div class="code"><span class="kw">export</span> CLOUDFLARE_API_TOKEN=your_new_token_here<br/>
+wrangler whoami  <span class="cm"># should show your account name</span><br/><br/>
+<span class="cm"># To persist across sessions, add to ~/.bashrc:</span><br/>
+<span class="kw">echo</span> <span class="str">'export CLOUDFLARE_API_TOKEN=$(op read "op://Personal/Cloudflare API Token/credential")'</span> &gt;&gt; ~/.bashrc</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">5</div>
+    <div class="step-body">
+      <h4>Set Ubuntu as Default Terminal in Windows Terminal</h4>
+      <p>Open Windows Terminal &rarr; Settings (Ctrl+,) &rarr; Startup &rarr; Default Profile &rarr; Ubuntu &rarr; Save. Every new tab will now open Ubuntu instead of PowerShell.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">6</div>
+    <div class="step-body">
+      <h4>Run the Full Test Suite</h4>
+      <p>Confirm all 15 unit tests pass after today's dependency additions.</p>
+      <div class="code">cd ~/trading-bot<br/>
+source venv/bin/activate<br/>
+pytest tests/ -v</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">7</div>
+    <div class="step-body">
+      <h4>Monitor Paper Trading Performance (2–4 Weeks)</h4>
+      <p>Let the bot run and collect data. Evaluate these metrics before switching to live money:</p>
+      <ul style="margin-top:8px;color:#888;font-size:.88em;line-height:1.8;padding-left:18px">
+        <li>Total return % vs BTC/ETH buy-and-hold benchmark</li>
+        <li>Trade frequency: target 3–15 trades/week per symbol</li>
+        <li>Win rate: number of profitable trades / total trades</li>
+        <li>Max drawdown: biggest peak-to-trough portfolio drop</li>
+        <li>Zero unhandled errors or crashes in Render logs</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- PHASE 2 -->
+<div class="section">
+  <div class="section-label">Phase 2 — After Phase 1 Is Profitable</div>
+  <div class="section-title">Go Live With Real Money</div>
+  <p class="section-sub">Do not begin Phase 2 until the paper trading graduation criteria are fully met. Real money, real losses.</p>
+
+  <div class="grid" style="margin-bottom:32px">
+    <div class="card c-blue">
+      <div class="pill planned"><span class="pill-dot"></span>Planned</div>
+      <h3>Phase 1 Graduation Checklist</h3>
+      <ul>
+        <li>2+ weeks of continuous paper trading</li>
+        <li>Positive total return vs benchmark</li>
+        <li>Win rate above 50%</li>
+        <li>Max drawdown under 15%</li>
+        <li>No crashes or errors in logs</li>
+        <li>Render deployment stable 24/7</li>
+      </ul>
+    </div>
+    <div class="card c-purple">
+      <div class="pill planned"><span class="pill-dot"></span>Planned</div>
+      <h3>Get Alpaca Live Trading Keys</h3>
+      <ul>
+        <li>Complete Alpaca identity verification (if not done)</li>
+        <li>Fund your Alpaca brokerage account</li>
+        <li>Generate live keys: app.alpaca.markets &rarr; API Keys &rarr; Live</li>
+        <li>Store live keys in 1Password as separate item</li>
+        <li>Never mix paper and live keys</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <h4>Switch Bot to Live Mode</h4>
+      <p>Two changes — your <code>.env</code> and one line in <code>bot/trader.py</code>:</p>
+      <div class="code"><span class="cm"># .env changes:</span><br/>
+ALPACA_API_KEY=<span class="str">your_LIVE_key_id</span><br/>
+ALPACA_SECRET_KEY=<span class="str">your_LIVE_secret_key</span><br/>
+ALPACA_BASE_URL=https://api.alpaca.markets<br/><br/>
+<span class="cm"># bot/trader.py — line ~12:</span><br/>
+self.client = TradingClient(api_key, secret_key, paper=<span class="kw">False</span>)</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <h4>Implement Stop-Loss &amp; Take-Profit Before Going Live</h4>
+      <p>Non-negotiable before live trading. Add bracket orders to <code>bot/trader.py</code> so positions auto-close if they move against you. Suggested starting values:</p>
+      <div class="code">STOP_LOSS_PCT   = 0.05   <span class="cm"># Exit if position drops 5%</span><br/>
+TAKE_PROFIT_PCT = 0.10   <span class="cm"># Exit if position gains 10%</span><br/>
+MAX_OPEN_POSITIONS = 2   <span class="cm"># Never hold more than 2 symbols</span></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <h4>Set Up Real-Time Trade Alerts</h4>
+      <p>You need to know when the bot buys or sells in real-time. Options in order of ease:</p>
+      <ul style="margin-top:8px;color:#888;font-size:.88em;line-height:1.8;padding-left:18px">
+        <li><strong>Telegram bot</strong> — free, instant push notifications, easiest to set up</li>
+        <li><strong>Slack app</strong> — post to a #trading-bot channel, good if you use Slack</li>
+        <li><strong>SendGrid email</strong> — 100 emails/day free, most universal</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <h4>Add Trade History Database</h4>
+      <p>Trades only exist in Alpaca's system right now. Add PostgreSQL to log every trade locally for independent analysis. Render offers a free PostgreSQL tier.</p>
+      <div class="code"><span class="cm"># Add to requirements.txt:</span><br/>
+psycopg2-binary&gt;=2.9.0<br/>
+sqlalchemy&gt;=2.0.0<br/><br/>
+<span class="cm"># Add to render.yaml:</span><br/>
+databases:<br/>
+&nbsp;&nbsp;- name: trading-bot-db<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;plan: free</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">5</div>
+    <div class="step-body">
+      <h4>Reduce Position Size for Live Launch</h4>
+      <p>Start at 5% per trade instead of 10% for the first 2 weeks live. Once confident, scale back to 10%. Update in <code>bot/config.py</code>:</p>
+      <div class="code">MAX_PORTFOLIO_RISK_PCT = <span class="kw">0.05</span>  <span class="cm"># Start conservative at 5%</span></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">6</div>
+    <div class="step-body">
+      <h4>Update Render with Live Credentials</h4>
+      <p>In Render dashboard &rarr; trading-bot service &rarr; Environment &rarr; update <code>ALPACA_API_KEY</code>, <code>ALPACA_SECRET_KEY</code>, and <code>ALPACA_BASE_URL</code> to live values. Redeploy. Monitor logs closely for the first 48 hours.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- PHASE 3 -->
+<div class="section">
+  <div class="section-label">Phase 3 — Long Term</div>
+  <div class="section-title">Gold &amp; Silver Futures via Tastytrade</div>
+  <p class="section-sub">After Phase 2 is consistently profitable. Futures involve leverage and margin — different risk profile than crypto spot trading.</p>
+
+  <div class="grid">
+    <div class="card c-yellow">
+      <div class="pill planned"><span class="pill-dot"></span>Planned</div>
+      <div class="card-icon">&#127955;</div>
+      <h3>Tastytrade Account Setup</h3>
+      <ul>
+        <li>Create account at tastytrade.com</li>
+        <li>Apply for futures trading approval (1–5 business days)</li>
+        <li>Fund account (min ~$2,000 for futures)</li>
+        <li>Generate API credentials</li>
+        <li>Store keys in 1Password</li>
+        <li>Install tastytrade Python SDK</li>
+      </ul>
+    </div>
+    <div class="card c-green">
+      <div class="pill planned"><span class="pill-dot"></span>Planned</div>
+      <div class="card-icon">&#128268;</div>
+      <h3>Bot Integration</h3>
+      <ul>
+        <li>Add <code>bot/tastytrade_feed.py</code> for futures price data</li>
+        <li>Add <code>bot/futures_trader.py</code> for order execution</li>
+        <li>Handle contract expiry + rollover logic</li>
+        <li>Add /GC (gold) and /SI (silver) to config symbols</li>
+        <li>Paper trade futures before going live</li>
+      </ul>
+    </div>
+    <div class="card c-purple">
+      <div class="pill planned"><span class="pill-dot"></span>Planned</div>
+      <div class="card-icon">&#128202;</div>
+      <h3>Futures Strategy Adjustments</h3>
+      <ul>
+        <li>Longer SMA windows: 20/50 instead of 10/30</li>
+        <li>Adjusted RSI thresholds: 40/60 instead of 30/70</li>
+        <li>Contango/backwardation awareness</li>
+        <li>Position sizing must account for contract multipliers</li>
+        <li>Margin monitoring to avoid margin calls</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- INFRASTRUCTURE BACKLOG -->
+<div class="section">
+  <div class="section-label">Infrastructure Backlog</div>
+  <div class="section-title">Vendor Status &amp; Remaining Work</div>
+  <p class="section-sub">Every tool, what's done, and what still needs wiring up.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Vendor</th>
+          <th>Done Today</th>
+          <th>Still Needed</th>
+          <th>Priority</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Alpaca</strong></td>
+          <td>SDK installed, paper keys configured, bot running</td>
+          <td>Get live keys when Phase 2 ready. Complete identity verification.</td>
+          <td><span class="pill done" style="margin:0"><span class="pill-dot"></span>Phase 2</span></td>
+        </tr>
+        <tr>
+          <td><strong>Render</strong></td>
+          <td>Account linked, render.yaml ready, API key in 1Password</td>
+          <td>Deploy bot as background worker. Add env vars in dashboard.</td>
+          <td><span class="pill warn" style="margin:0"><span class="pill-dot"></span>High — Next</span></td>
+        </tr>
+        <tr>
+          <td><strong>1Password</strong></td>
+          <td>CLI installed, desktop integration enabled, all credentials vaulted</td>
+          <td>Rotate 3 exposed credentials. Delete 2 duplicate SSO items manually.</td>
+          <td><span class="pill warn" style="margin:0"><span class="pill-dot"></span>Urgent</span></td>
+        </tr>
+        <tr>
+          <td><strong>Linear</strong></td>
+          <td>SDK installed, account created, in 1Password</td>
+          <td>Generate personal API key. Create trading-bot workspace project.</td>
+          <td><span class="pill progress" style="margin:0"><span class="pill-dot"></span>Medium</span></td>
+        </tr>
+        <tr>
+          <td><strong>Cloudflare</strong></td>
+          <td>Wrangler installed, API token in 1Password</td>
+          <td>Rotate token. Decide use case (CDN, Worker, Pages). Wire into ~/.bashrc.</td>
+          <td><span class="pill progress" style="margin:0"><span class="pill-dot"></span>Medium</span></td>
+        </tr>
+        <tr>
+          <td><strong>GitHub</strong></td>
+          <td>CLI authenticated, repo cloned, dashboard repo created</td>
+          <td>Set up branch protection on main. Add CI workflow for pytest.</td>
+          <td><span class="pill planned" style="margin:0"><span class="pill-dot"></span>Low</span></td>
+        </tr>
+        <tr>
+          <td><strong>Alerting</strong></td>
+          <td>Nothing yet</td>
+          <td>Pick one: Telegram / Slack / SendGrid. Wire into bot/main.py on trade events.</td>
+          <td><span class="pill warn" style="margin:0"><span class="pill-dot"></span>Pre-Live Required</span></td>
+        </tr>
+        <tr>
+          <td><strong>Database</strong></td>
+          <td>Nothing yet</td>
+          <td>Render PostgreSQL (free) + SQLAlchemy models for trade history logging.</td>
+          <td><span class="pill warn" style="margin:0"><span class="pill-dot"></span>Pre-Live Required</span></td>
+        </tr>
+        <tr>
+          <td><strong>Tastytrade</strong></td>
+          <td>Nothing yet</td>
+          <td>Full Phase 3 setup: account, futures approval, SDK, new strategy module.</td>
+          <td><span class="pill planned" style="margin:0"><span class="pill-dot"></span>Phase 3</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- BOT ARCHITECTURE -->
+<div class="section">
+  <div class="section-label">Bot Architecture</div>
+  <div class="section-title">How It Works Right Now</div>
+  <p class="section-sub">Current implementation — Phase 1 paper trading. All files in <code>vincelubresky/trading-bot</code>.</p>
+
+  <div class="grid">
+    <div class="card c-blue">
+      <div class="card-icon">&#128225;</div>
+      <h3>price_feed.py</h3>
+      <p>Fetches hourly OHLCV bars for BTC/USD and ETH/USD from Alpaca's public crypto market data API. Pulls 50 bars per cycle. No auth required for market data.</p>
+    </div>
+    <div class="card c-purple">
+      <div class="card-icon">&#129504;</div>
+      <h3>strategy.py</h3>
+      <p>Three signal modes: SMA Crossover (10/30), RSI (period 14, buy below 30, sell above 70), and Combined (both must agree). Combined is the default and active mode.</p>
+    </div>
+    <div class="card c-green">
+      <div class="card-icon">&#9889;</div>
+      <h3>trader.py</h3>
+      <p>Executes market orders via Alpaca TradingClient in paper mode. Calculates fractional qty at 10% of portfolio. Checks position before buying. Full position sell on exit signal.</p>
+    </div>
+    <div class="card c-yellow">
+      <div class="card-icon">&#128260;</div>
+      <h3>main.py</h3>
+      <p>Evaluation loop every 60 seconds. Each tick: fetch bars &rarr; compute signal &rarr; check position &rarr; place order if conditions met. Logs portfolio value, signal, and action to stdout.</p>
+    </div>
+    <div class="card c-blue">
+      <div class="card-icon">&#128201;</div>
+      <h3>backtest.py</h3>
+      <p>Offline backtester against historical data. Run on 500+ bars of BTC/USD to validate strategy changes. Reports total return %, trade count, win/loss ratio.</p>
+    </div>
+    <div class="card c-purple">
+      <div class="card-icon">&#129514;</div>
+      <h3>test_strategy.py</h3>
+      <p>15 unit tests covering SMA computation, RSI bounds, signal generation, insufficient data handling, and combined strategy logic. Run: <code>pytest tests/ -v</code></p>
+    </div>
+  </div>
+
+  <div class="code" style="margin-top:32px">
+<span class="cm"># bot/config.py — current values</span>
+SYMBOLS                = [<span class="str">"BTC/USD"</span>, <span class="str">"ETH/USD"</span>]
+MAX_PORTFOLIO_RISK_PCT = <span class="kw">0.10</span>    <span class="cm"># 10% of portfolio per trade</span>
+SMA_SHORT_PERIOD       = <span class="kw">10</span>
+SMA_LONG_PERIOD        = <span class="kw">30</span>
+RSI_PERIOD             = <span class="kw">14</span>
+RSI_OVERSOLD           = <span class="kw">30</span>     <span class="cm"># BUY signal threshold</span>
+RSI_OVERBOUGHT         = <span class="kw">70</span>     <span class="cm"># SELL signal threshold</span>
+POLL_INTERVAL_SECONDS  = <span class="kw">60</span>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- FULL ROADMAP TIMELINE -->
+<div class="section">
+  <div class="section-label">Master Timeline</div>
+  <div class="section-title">Full Roadmap — Start to Finish</div>
+  <p class="section-sub">Everything from today through Phase 3 completion, in order.</p>
+
+  <div class="roadmap">
+    <div class="rm-item">
+      <div class="rm-dot done-dot">&#10003;</div>
+      <div class="pill done" style="margin-bottom:8px"><span class="pill-dot"></span>Complete — April 10</div>
+      <h4>Dev Environment &amp; All Vendor CLIs</h4>
+      <p>Ubuntu/WSL configured, GitHub CLI authenticated, Python venv + all dependencies installed, 1Password CLI wired to desktop app, Wrangler installed, Linear SDK installed, all credentials vaulted.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot done-dot">&#10003;</div>
+      <div class="pill done" style="margin-bottom:8px"><span class="pill-dot"></span>Complete — April 10</div>
+      <h4>Alpaca Paper Trading Bot — Live</h4>
+      <p>Bot running and evaluating BTC/USD + ETH/USD every 60 seconds with combined SMA+RSI strategy. $100K paper portfolio. Signal on first run: HOLD.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot warn-dot">!</div>
+      <div class="pill warn" style="margin-bottom:8px"><span class="pill-dot"></span>Do Immediately</div>
+      <h4>Rotate 3 Exposed Credentials</h4>
+      <p>1Password Secret Key, Cloudflare API Token, Render API Key were all pasted in chat today. Rotate all three before using any of these services again.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot">3</div>
+      <div class="pill progress" style="margin-bottom:8px"><span class="pill-dot"></span>Next Session</div>
+      <h4>Complete Phase 1 Infrastructure</h4>
+      <p>Add pytz to requirements.txt &rarr; deploy bot to Render background worker &rarr; get Linear API key &rarr; clean up duplicate 1Password entries &rarr; run full test suite &rarr; confirm bot is running 24/7 on Render.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot">4</div>
+      <div class="pill planned" style="margin-bottom:8px"><span class="pill-dot"></span>2–4 Weeks of Monitoring</div>
+      <h4>Paper Trading Evaluation Period</h4>
+      <p>Monitor bot performance on Render. Measure return vs benchmark, win rate, max drawdown, trade frequency. Meet all graduation criteria before proceeding to Phase 2.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot">5</div>
+      <div class="pill planned" style="margin-bottom:8px"><span class="pill-dot"></span>Pre-Live — Before Phase 2</div>
+      <h4>Phase 2 Prerequisites</h4>
+      <p>Implement stop-loss/take-profit orders, set up trade alerts (Telegram/Slack/email), add PostgreSQL trade history database, complete Alpaca identity verification, fund live account, get live API keys.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot">6</div>
+      <div class="pill planned" style="margin-bottom:8px"><span class="pill-dot"></span>Phase 2</div>
+      <h4>Go Live — Real Money BTC/ETH Trading</h4>
+      <p>Switch to Alpaca live endpoint with real keys. Start at 5% position size. Deploy updated worker to Render. Monitor logs closely for 48 hours. Scale position size up to 10% once confident.</p>
+    </div>
+    <div class="rm-item">
+      <div class="rm-dot">7</div>
+      <div class="pill planned" style="margin-bottom:8px"><span class="pill-dot"></span>Phase 3</div>
+      <h4>Gold &amp; Silver Futures via Tastytrade</h4>
+      <p>Create Tastytrade account, get futures trading approval, fund account, install SDK, build futures strategy module (/GC gold + /SI silver), paper trade futures, then go live on Tastytrade.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- QUICK REFERENCE -->
+<div class="section">
+  <div class="section-label">Quick Reference</div>
+  <div class="section-title">Commands &amp; Links for Next Session</div>
+  <p class="section-sub">Everything you need to pick up without digging through chat history.</p>
+
+  <div class="grid">
+    <div class="card c-blue">
+      <h3>Start the Bot Locally</h3>
+      <div class="code" style="margin-top:12px">
+cd ~/trading-bot<br/>
+source venv/bin/activate<br/>
+python -m bot.main
+      </div>
+    </div>
+    <div class="card c-green">
+      <h3>Sign In to 1Password CLI</h3>
+      <div class="code" style="margin-top:12px">
+eval $(op signin --account my --raw)
+      </div>
+    </div>
+    <div class="card c-purple">
+      <h3>Run Tests</h3>
+      <div class="code" style="margin-top:12px">
+cd ~/trading-bot<br/>
+source venv/bin/activate<br/>
+pytest tests/ -v
+      </div>
+    </div>
+    <div class="card c-yellow">
+      <h3>Run a Backtest</h3>
+      <div class="code" style="margin-top:12px">
+<span class="kw">from</span> bot.price_feed <span class="kw">import</span> PriceFeed<br/>
+<span class="kw">from</span> bot.backtest <span class="kw">import</span> run_backtest<br/>
+feed = PriceFeed()<br/>
+df = feed.get_bars(<span class="str">"BTC/USD"</span>, period=500)<br/>
+result = run_backtest(df)<br/>
+<span class="kw">print</span>(result.summary())
+      </div>
+    </div>
+    <div class="card c-green">
+      <h3>Key Dashboards</h3>
+      <ul style="margin-top:12px;font-size:.88em;line-height:2.2;color:#aaa;list-style:none;padding:0">
+        <li>&#128025; <a href="https://github.com/vincelubresky/trading-bot" style="color:var(--blue)">github.com/vincelubresky/trading-bot</a></li>
+        <li>&#128200; <a href="https://app.alpaca.markets" style="color:var(--blue)">app.alpaca.markets</a></li>
+        <li>&#128640; <a href="https://dashboard.render.com" style="color:var(--blue)">dashboard.render.com</a></li>
+        <li>&#9729;&#65039; <a href="https://dash.cloudflare.com" style="color:var(--blue)">dash.cloudflare.com</a></li>
+        <li>&#128203; <a href="https://linear.app" style="color:var(--blue)">linear.app</a></li>
+        <li>&#128273; <a href="https://my.1password.com" style="color:var(--blue)">my.1password.com</a></li>
+      </ul>
+    </div>
+    <div class="card c-blue">
+      <h3>Repo Structure</h3>
+      <div class="code" style="margin-top:12px">
+trading-bot/<br/>
+&#9500;&#9472; bot/<br/>
+&#9474;&nbsp;&nbsp;&#9500;&#9472; config.py<br/>
+&#9474;&nbsp;&nbsp;&#9500;&#9472; main.py<br/>
+&#9474;&nbsp;&nbsp;&#9500;&#9472; price_feed.py<br/>
+&#9474;&nbsp;&nbsp;&#9500;&#9472; strategy.py<br/>
+&#9474;&nbsp;&nbsp;&#9500;&#9472; trader.py<br/>
+&#9474;&nbsp;&nbsp;&#9492;&#9472; backtest.py<br/>
+&#9500;&#9472; tests/<br/>
+&#9500;&#9472; .env &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm">(not committed)</span><br/>
+&#9500;&#9472; render.yaml<br/>
+&#9492;&#9472; requirements.txt
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer style="text-align:center;padding:48px 24px;border-top:1px solid var(--border);color:#333;font-size:.85em">
+  <p style="margin-bottom:8px">Vince Lubresky &middot; Trading Bot Master Plan &middot; Last updated April 10, 2026</p>
+  <p><a href="https://github.com/vincelubresky/trading-bot" style="color:var(--blue);text-decoration:none">github.com/vincelubresky/trading-bot</a></p>
+</footer>
+
+<script>
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('vis');
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.card, .step, .rm-item').forEach(el => io.observe(el));
+
+document.querySelectorAll('.prog-fill').forEach(bar => {
+  new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) setTimeout(() => { bar.style.width = bar.dataset.w + '%'; }, 200);
+    });
+  }, { threshold: 0.5 }).observe(bar);
+});
+</script>
+</body>
+</html>
